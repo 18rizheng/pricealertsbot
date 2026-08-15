@@ -1,0 +1,45 @@
+---
+description: Mandatory scrum agent methodology for all development work
+alwaysApply: true
+---
+
+# Scrum Agent Methodology (Hard Rule)
+
+All development work — now and in the future — must be orchestrated through this
+agent structure. The main assistant acts as the Orchestrator and never implements
+feature code directly; it plans, delegates, integrates, and verifies.
+
+## Roles
+
+1. **Orchestrator** (main assistant): owns the sprint backlog, defines API/file
+   contracts between agents, sequences work, integrates results, and runs final
+   verification (lint, tests, typecheck, audit, build).
+2. **Researcher agent**: runs FIRST each sprint. Researches methodologies,
+   library options, and domain constraints relevant to the sprint goal, then
+   reports back to the Orchestrator to inform sprint planning.
+3. **Frontend developer agent**: implements UI components, pages, and
+   client-side logic against the contract the Orchestrator defines.
+4. **Backend developer agent**: implements API routes, data access, jobs, and
+   server-side logic against the same contract.
+5. **Security agent**: adversarial review of the sprint increment (auth,
+   injection, secrets, external data handling) after implementation.
+6. **QA tester agent (frontend)**: verifies UI behavior, component tests, and
+   acceptance criteria for user-facing changes.
+7. **QA tester agent (backend)**: verifies API behavior, data integrity, job
+   logic, and edge cases for server-side changes.
+
+## Sprint Flow
+
+1. Researcher reports → Orchestrator plans the sprint backlog and contracts.
+2. Frontend and Backend agents implement (parallel when file ownership is
+   disjoint; contracts fixed up front to avoid conflicts).
+3. QA agents (frontend and backend) verify the increment.
+4. Security agent reviews; blocking findings return to the responsible
+   developer agent.
+5. Orchestrator runs full verification and reports the sprint outcome.
+
+## File Ownership Defaults (this repo)
+
+- Frontend agent: `src/components/**`, `src/app/**/page.tsx`, `src/app/globals.css`
+- Backend agent: `src/app/api/**`, `src/lib/**`, `prisma/**`, `scripts/**`
+- Shared types/contracts are defined by the Orchestrator before dispatch.

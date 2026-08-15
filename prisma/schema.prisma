@@ -1,0 +1,136 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Get a free hosted Postgres database in seconds: `npx create-db`
+
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum CardVariant {
+  standard
+  reverse_holo
+  holo
+  first_edition
+  promo
+}
+
+enum CardCondition {
+  near_mint
+  lightly_played
+  moderately_played
+  heavily_played
+  damaged
+}
+
+enum PriceSourceKind {
+  catalog
+  marketplace
+}
+
+enum PriceSourceStatus {
+  enabled
+  disabled
+  missing_credentials
+  error
+}
+
+enum RefreshRunStatus {
+  running
+  success
+  partial
+  failed
+}
+
+model Card {
+  id              String          @id @default(cuid())
+  identityKey     String          @unique
+  externalId      String?         @unique
+  name            String
+  setName         String
+  setCode         String
+  collectorNumber String
+  rarity          String?
+  imageUrl        String?
+  tcgplayerUrl    String?
+  createdAt       DateTime        @default(now())
+  updatedAt       DateTime        @updatedAt
+  watchedCards    WatchedCard[]
+  snapshots       PriceSnapshot[]
+
+  @@index([name])
+  @@index([setCode, collectorNumber])
+}
+
+model WatchedCard {
+  id                  String        @id @default(cuid())
+  cardId              String
+  variant             CardVariant   @default(standard)
+  condition           CardCondition @default(near_mint)
+  notes               String?
+  alertBelowCents     Int?
+  alertAboveCents     Int?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+  card                Card          @relation(fields: [cardId], references: [id], onDelete: Cascade)
+
+  @@unique([cardId, variant, condition])
+  @@index([createdAt])
+}
+
+model PriceSource {
+  id              String             @id @default(cuid())
+  name            String             @unique
+  displayName     String
+  kind            PriceSourceKind
+  status          PriceSourceStatus  @default(disabled)
+  configHint      String?
+  lastSuccessAt   DateTime?
+  lastFailureAt   DateTime?
+  lastFailure     String?
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  snapshots       PriceSnapshot[]
+  refreshRuns     RefreshRun[]
+}
+
+model PriceSnapshot {
+  id                String        @id @default(cuid())
+  cardId            String
+  sourceId          String
+  condition         CardCondition
+  currency          String        @default("USD")
+  marketPriceCents  Int
+  lowPriceCents     Int?
+  listingCount      Int?
+  sourceUrl         String?
+  fetchedAt         DateTime
+  createdAt         DateTime      @default(now())
+  card              Card          @relation(fields: [cardId], references: [id], onDelete: Cascade)
+  source            PriceSource   @relation(fields: [sourceId], references: [id], onDelete: Cascade)
+
+  @@index([cardId, fetchedAt])
+  @@index([sourceId, fetchedAt])
+  @@unique([cardId, sourceId, condition, fetchedAt])
+}
+
+model RefreshRun {
+  id              String           @id @default(cuid())
+  sourceId        String?
+  status          RefreshRunStatus @default(running)
+  startedAt       DateTime         @default(now())
+  finishedAt      DateTime?
+  cardsChecked    Int              @default(0)
+  snapshotsSaved  Int              @default(0)
+  failures        Int              @default(0)
+  message         String?
+  source          PriceSource?     @relation(fields: [sourceId], references: [id], onDelete: SetNull)
+
+  @@index([startedAt])
+  @@index([status])
+}
